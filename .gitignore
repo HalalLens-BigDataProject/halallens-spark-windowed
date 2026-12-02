@@ -1,0 +1,14 @@
+target/
+project/target/
+project/project/
+.bsp/
+.idea/
+*.iml
+*.log
+checkpoint/
+spark-warehouse/
+metastore_db/
+derby.log
+.bloop/
+.metals/
+.DS_Store
