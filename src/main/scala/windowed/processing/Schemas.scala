@@ -1,4 +1,15 @@
 package windowed.processing
 
+import org.apache.spark.sql.types._
 
-object Schemas
+object Schemas {
+
+  val classified: StructType = new StructType()
+    .add("barcode", StringType)               // string: barcodes start with zeros
+    .add("product_name", StringType)
+    .add("status", StringType)
+    .add("ingredients_suspect", ArrayType(StringType))
+    .add("ingredients_unknown", ArrayType(StringType))
+    .add("event_time", TimestampType)
+    .add("request_id", StringType)
+}
