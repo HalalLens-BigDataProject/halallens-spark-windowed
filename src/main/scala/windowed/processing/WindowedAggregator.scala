@@ -18,8 +18,11 @@ object WindowedAggregator {
     val unknown = products
       .select(col("event_time"), explode_outer(col("ingredients_unknown")).as("ingredient"))
       .withColumn("kind", lit("unknown"))
-
-    suspect.unionByName(unknown)
+    // one row per haram ingredient
+    val haram = products
+      .select(col("event_time"), explode_outer(col("ingredients_haram")).as("ingredient"))
+      .withColumn("kind", lit("haram"))
+    suspect.unionByName(unknown).unionByName(haram)
       .withWatermark("event_time", watermarkDelay)
       .filter(col("ingredient").isNotNull)          // drop the placeholder rows
       .groupBy(window(col("event_time"), windowDuration), col("ingredient"), col("kind"))
