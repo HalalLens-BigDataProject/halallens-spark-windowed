@@ -1,0 +1,5 @@
+{"barcode":"1001","product_name":"Test Haram","ingredients_haram":["en:gelatin"],"ingredients_suspect":[],"ingredients_unknown":[],"ingredients_needs_verification":[],"event_time":"2026-12-12T10:01:10Z","request_id":"test-1"}
+{"barcode":"1002","product_name":"Test Suspect","ingredients_haram":[],"ingredients_suspect":["en:e471"],"ingredients_unknown":[],"ingredients_needs_verification":[],"event_time":"2026-12-12T10:01:20Z","request_id":"test-2"}
+{"barcode":"1003","product_name":"Test Unknown","ingredients_haram":[],"ingredients_suspect":[],"ingredients_unknown":["en:unknown-ingredient"],"ingredients_needs_verification":[],"event_time":"2026-12-12T10:01:30Z","request_id":"test-3"}
+{"barcode":"1004","product_name":"Test Verification","ingredients_haram":[],"ingredients_suspect":[],"ingredients_unknown":[],"ingredients_needs_verification":["en:animal-origin-ingredient"],"event_time":"2026-12-12T10:01:40Z","request_id":"test-4"}
+{"barcode":"1005","product_name":"Watermark Test","ingredients_haram":[],"ingredients_suspect":[],"ingredients_unknown":[],"ingredients_needs_verification":[],"event_time":"2026-12-12T10:07:00Z","request_id":"test-5"}

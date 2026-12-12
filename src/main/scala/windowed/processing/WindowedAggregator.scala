@@ -1,38 +1,84 @@
+
 package windowed.processing
 
 import org.apache.spark.sql.DataFrame
-import org.apache.spark.sql.functions.{col, explode_outer, lit, window}
+import org.apache.spark.sql.functions._
 
 object WindowedAggregator {
 
-  def aggregate(products: DataFrame, windowDuration: String, watermarkDelay: String): DataFrame = {
+  private val HeartbeatIngredient = "__WINDOW_HEARTBEAT__"
+  private val HeartbeatKind = "__HEARTBEAT__"
 
-    // one row per suspect ingredient
-    // explode_outer keeps products with an empty list (as a row with null ingredient),
-    // so the watermark still sees their event_time and keeps moving forward
-    val suspect = products
-      .select(col("event_time"), explode_outer(col("ingredients_suspect")).as("ingredient"))
-      .withColumn("kind", lit("suspect"))
+  def aggregate(
+                 products: DataFrame,
+                 windowDuration: String,
+                 watermarkDelay: String
+               ): DataFrame = {
 
-    // one row per unknown ingredient
-    val unknown = products
-      .select(col("event_time"), explode_outer(col("ingredients_unknown")).as("ingredient"))
-      .withColumn("kind", lit("unknown"))
-    // one row per haram ingredient
-    val haram = products
-      .select(col("event_time"), explode_outer(col("ingredients_haram")).as("ingredient"))
-      .withColumn("kind", lit("haram"))
-    suspect.unionByName(unknown).unionByName(haram)
+    val flaggedIngredients = products
+      .select(
+        col("event_time"),
+        explode_outer(
+          flatten(
+            array(
+              transform(
+                col("ingredients_haram"),
+                ingredient => struct(
+                  ingredient.as("ingredient"),
+                  lit("haram").as("kind")
+                )
+              ),
+              transform(
+                col("ingredients_suspect"),
+                ingredient => struct(
+                  ingredient.as("ingredient"),
+                  lit("suspect").as("kind")
+                )
+              ),
+              transform(
+                col("ingredients_unknown"),
+                ingredient => struct(
+                  ingredient.as("ingredient"),
+                  lit("unknown").as("kind")
+                )
+              ),
+              transform(
+                col("ingredients_needs_verification"),
+                ingredient => struct(
+                  ingredient.as("ingredient"),
+                  lit("needs_verification").as("kind")
+                )
+              )
+            )
+          )
+        ).as("flagged")
+      )
+      .select(
+        col("event_time"),
+        coalesce(
+          col("flagged.ingredient"),
+          lit(HeartbeatIngredient)
+        ).as("ingredient"),
+        coalesce(
+          col("flagged.kind"),
+          lit(HeartbeatKind)
+        ).as("kind")
+      )
+
+    flaggedIngredients
       .withWatermark("event_time", watermarkDelay)
-      .filter(col("ingredient").isNotNull)          // drop the placeholder rows
-      .groupBy(window(col("event_time"), windowDuration), col("ingredient"), col("kind"))
+      .groupBy(
+        window(col("event_time"), windowDuration),
+        col("ingredient"),
+        col("kind")
+      )
       .count()
       .select(
-        col("window.start").as("window_start"),
-        col("window.end").as("window_end"),
         col("ingredient"),
         col("kind"),
-        col("count")
+        col("count"),
+        col("window.start").as("window_start"),
+        col("window.end").as("window_end")
       )
   }
 }
